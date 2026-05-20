@@ -2,12 +2,12 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
-import '../models/product.dart';
-import '../models/qr_product_data.dart';
-import '../bloc/product/product_bloc.dart';
-import '../bloc/product/product_event.dart';
 import '../bloc/auth/auth_bloc.dart';
 import '../bloc/auth/auth_state.dart';
+import '../bloc/product/product_bloc.dart';
+import '../bloc/product/product_event.dart';
+import '../models/product.dart';
+import '../models/qr_product_data.dart';
 import '../widgets/qr_code_widget.dart';
 
 class AddProductScreen extends StatefulWidget {
@@ -22,7 +22,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
   final _nameController = TextEditingController();
   final _descriptionController = TextEditingController();
   final ImagePicker _picker = ImagePicker();
-  
+
   File? _selectedImage;
   Product? _createdProduct;
   bool _showQRCode = false;
@@ -42,13 +42,17 @@ class _AddProductScreenState extends State<AddProductScreen> {
         maxHeight: 800,
         imageQuality: 85,
       );
-      
+
+      if (!mounted) return;
+
       if (image != null) {
         setState(() {
           _selectedImage = File(image.path);
         });
       }
     } catch (e) {
+      if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Ошибка выбора изображения: $e'),
@@ -79,24 +83,21 @@ class _AddProductScreenState extends State<AddProductScreen> {
     }
 
     if (_formKey.currentState!.validate()) {
-      // Используем путь к файлу как imageUrl
-      final imagePath = _selectedImage?.path ?? '';
-      
       final product = Product(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
+        id: DateTime.now().microsecondsSinceEpoch.toString(),
         name: _nameController.text.trim(),
         description: _descriptionController.text.trim(),
-        imageUrl: imagePath,  // Сохраняем путь к локальному файлу
+        imageUrl: _selectedImage?.path ?? '',
         status: ProductStatus.free,
       );
 
       context.read<ProductBloc>().add(AddProductEvent(product));
-      
+
       setState(() {
         _createdProduct = product;
         _showQRCode = true;
       });
-      
+
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Товар успешно добавлен! QR-код сгенерирован.'),
@@ -116,10 +117,12 @@ class _AddProductScreenState extends State<AddProductScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(_showQRCode ? 'QR-код товара' : 'Добавить товар'),
-        leading: _showQRCode ? null : IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.pop(context),
-        ),
+        leading: _showQRCode
+            ? null
+            : IconButton(
+                icon: const Icon(Icons.arrow_back),
+                onPressed: () => Navigator.pop(context),
+              ),
       ),
       body: !_showQRCode ? _buildAddForm() : _buildQRCodeView(),
     );
@@ -139,8 +142,6 @@ class _AddProductScreenState extends State<AddProductScreen> {
               color: Color(0xFFF9A825),
             ),
             const SizedBox(height: 24),
-            
-            // Поле названия
             TextFormField(
               controller: _nameController,
               decoration: const InputDecoration(
@@ -157,8 +158,6 @@ class _AddProductScreenState extends State<AddProductScreen> {
               },
             ),
             const SizedBox(height: 20),
-            
-            // Поле описания
             TextFormField(
               controller: _descriptionController,
               decoration: const InputDecoration(
@@ -176,8 +175,6 @@ class _AddProductScreenState extends State<AddProductScreen> {
               },
             ),
             const SizedBox(height: 24),
-            
-            // Выбор изображения
             const Text(
               'Изображение товара:',
               style: TextStyle(
@@ -186,15 +183,8 @@ class _AddProductScreenState extends State<AddProductScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            
-            if (_selectedImage != null)
-              _buildImagePreview()
-            else
-              _buildImagePicker(),
-            
+            if (_selectedImage != null) _buildImagePreview() else _buildImagePicker(),
             const SizedBox(height: 32),
-            
-            // Кнопка создания
             ElevatedButton.icon(
               onPressed: _addProduct,
               icon: const Icon(Icons.qr_code),
@@ -281,7 +271,6 @@ class _AddProductScreenState extends State<AddProductScreen> {
           right: 8,
           child: Row(
             children: [
-              // Кнопка замены
               Container(
                 decoration: BoxDecoration(
                   color: Colors.black.withOpacity(0.6),
@@ -298,7 +287,6 @@ class _AddProductScreenState extends State<AddProductScreen> {
                 ),
               ),
               const SizedBox(width: 8),
-              // Кнопка удаления
               Container(
                 decoration: BoxDecoration(
                   color: Colors.red.withOpacity(0.8),
@@ -323,7 +311,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
 
   Widget _buildQRCodeView() {
     final qrData = QRProductData.fromProduct(_createdProduct!);
-    
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(

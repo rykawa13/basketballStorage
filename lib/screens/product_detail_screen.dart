@@ -21,7 +21,11 @@ class ProductDetailScreen extends StatefulWidget {
 class _ProductDetailScreenState extends State<ProductDetailScreen> {
   bool _showQRCode = false;
 
-  void _updateStatus(ProductStatus status, {String? occupiedBy, String? occupiedById}) {
+  void _updateStatus(
+    ProductStatus status, {
+    String? occupiedBy,
+    String? occupiedById,
+  }) {
     final authState = context.read<AuthBloc>().state;
     final user = authState is AuthAuthenticated ? authState.user : null;
     
@@ -75,6 +79,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   final authState = context.read<AuthBloc>().state;
                   final user = authState is AuthAuthenticated ? authState.user : null;
                   
+                  Navigator.of(context).pop();
                   _updateStatus(
                     ProductStatus.occupied,
                     occupiedBy: controller.text.trim(),

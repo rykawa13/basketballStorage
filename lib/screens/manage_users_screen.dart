@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../database/database_helper.dart';
-import '../models/user.dart';
 
 class ManageUsersScreen extends StatefulWidget {
   const ManageUsersScreen({super.key});
@@ -24,17 +23,18 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
     setState(() {
       _isLoading = true;
     });
-    
+
     try {
-      final db = _dbHelper.database;
-      if (db != null) {
-        final maps = await db.query('users');
-        setState(() {
-          _users = maps;
-          _isLoading = false;
-        });
-      }
-    } catch (e) {
+      final users = await _dbHelper.getAllUsers();
+      if (!mounted) return;
+
+      setState(() {
+        _users = users;
+        _isLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+
       setState(() {
         _isLoading = false;
       });
@@ -43,25 +43,20 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
 
   Future<void> _changeRole(String userId, String newRole) async {
     try {
-      final db = _dbHelper.database;
-      if (db != null) {
-        await db.update(
-          'users',
-          {'role': newRole},
-          where: 'id = ?',
-          whereArgs: [userId],
-        );
-        
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Роль пользователя изменена'),
-            backgroundColor: Colors.green,
-          ),
-        );
-        
-        _loadUsers(); // Перезагружаем список
-      }
+      await _dbHelper.updateUserRole(userId, newRole);
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Роль пользователя изменена'),
+          backgroundColor: Colors.green,
+        ),
+      );
+
+      await _loadUsers();
     } catch (e) {
+      if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Ошибка: $e'),
@@ -147,7 +142,7 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
                     itemBuilder: (context, index) {
                       final user = _users[index];
                       final role = user['role'] as String;
-                      
+
                       return Card(
                         margin: const EdgeInsets.symmetric(
                           horizontal: 16,
@@ -195,14 +190,19 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
                           trailing: PopupMenuButton<String>(
                             icon: const Icon(Icons.edit),
                             onSelected: (newRole) {
-                              _changeRole(user['id'] as String, newRole);
+                              if (newRole != role) {
+                                _changeRole(user['id'] as String, newRole);
+                              }
                             },
                             itemBuilder: (context) => [
                               const PopupMenuItem(
                                 value: 'admin',
                                 child: Row(
                                   children: [
-                                    Icon(Icons.admin_panel_settings, color: Colors.red),
+                                    Icon(
+                                      Icons.admin_panel_settings,
+                                      color: Colors.red,
+                                    ),
                                     SizedBox(width: 8),
                                     Text('Администратор'),
                                   ],
@@ -212,7 +212,10 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
                                 value: 'manager',
                                 child: Row(
                                   children: [
-                                    Icon(Icons.manage_accounts, color: Colors.orange),
+                                    Icon(
+                                      Icons.manage_accounts,
+                                      color: Colors.orange,
+                                    ),
                                     SizedBox(width: 8),
                                     Text('Менеджер'),
                                   ],

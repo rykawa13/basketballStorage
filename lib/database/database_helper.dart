@@ -134,13 +134,17 @@ class DatabaseHelper {
   }
 
   Future<void> updateUserRole(String userId, String newRole) async {
-  await _database!.update(
-    'users',
-    {'role': newRole},
-    where: 'id = ?',
-    whereArgs: [userId],
-  );
-}
+    await _database!.update(
+      'users',
+      {'role': newRole},
+      where: 'id = ?',
+      whereArgs: [userId],
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> getAllUsers() async {
+    return _database!.query('users', orderBy: 'name COLLATE NOCASE ASC');
+  }
 
   Future<User?> getUserByEmailAndPassword(String email, String password) async {
     final List<Map<String, dynamic>> maps = await _database!.query(

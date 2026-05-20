@@ -8,13 +8,14 @@ class AuthRepository {
   AuthRepository({required this.databaseHelper});
 
   Future<bool> register(String name, String email, String password) async {
-    final exists = await databaseHelper.emailExists(email);
+    final normalizedEmail = email.trim().toLowerCase();
+    final exists = await databaseHelper.emailExists(normalizedEmail);
     if (exists) return false;
 
     final user = User(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
       name: name,
-      email: email,
+      email: normalizedEmail,
     );
 
     await databaseHelper.insertUser(user, password);
@@ -22,7 +23,11 @@ class AuthRepository {
   }
 
   Future<bool> login(String email, String password) async {
-    final user = await databaseHelper.getUserByEmailAndPassword(email, password);
+    final normalizedEmail = email.trim().toLowerCase();
+    final user = await databaseHelper.getUserByEmailAndPassword(
+      normalizedEmail,
+      password,
+    );
     
     if (user != null) {
       _currentUser = user;
